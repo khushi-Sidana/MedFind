@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedFind - Medicine Availability Network</title>
+  <meta name="description" content="Sign in or register as a User or Pharmacy to search live medicine availability, compare generic alternatives, and manage real-time pharmacy inventories." />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- Loading Gate -->
+  <div id="bootLoader" class="auth-screen">
+    <div class="auth-loader-box">
+      <div class="brand-icon auth-brand-icon" aria-hidden="true"><span>✚</span></div>
+      <div class="timestamp-text">Loading MedFind...</div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- AUTH SCREEN (First screen shown before accessing MedFind) -->
+  <!-- ========================================================= -->
+  <div id="authScreen" class="auth-screen" hidden>
+    <button type="button" class="btn-ghost-sm auth-theme-btn" id="authThemeToggleBtn" title="Toggle light/dark theme" aria-label="Toggle theme">🌙</button>
+
+    <div class="auth-shell">
+      <div class="auth-brand-header">
+        <div class="brand-icon auth-brand-icon" aria-hidden="true"><span>✚</span></div>
+        <h1 class="auth-title">MedFind</h1>
+        <p class="auth-subtitle">Real-time Medicine Availability &amp; Pharmacy Network</p>
+      </div>
+
+      <div class="auth-card">
+        <!-- Sign In / Sign Up Switch -->
+        <div class="auth-mode-tabs" role="tablist" aria-label="Authentication mode">
+          <button type="button" class="auth-mode-tab active" data-auth-mode="signin" role="tab" aria-selected="true">Sign In</button>
+          <button type="button" class="auth-mode-tab" data-auth-mode="signup" role="tab" aria-selected="false">Sign Up</button>
+        </div>
+
+        <!-- Role Selector: As User / As Pharmacy -->
+        <div class="auth-role-label" id="authRoleLabel">Continue as:</div>
+        <div class="auth-role-grid" role="radiogroup" aria-label="Account type">
+          <button type="button" class="auth-role-card active" data-auth-role="user" role="radio" aria-checked="true">
+            <span class="auth-role-emoji" aria-hidden="true">🧑</span>
+            <span class="auth-role-name">As User</span>
+            <span class="auth-role-desc">Search medicines, compare prices &amp; pharmacies</span>
+          </button>
+          <button type="button" class="auth-role-card" data-auth-role="pharmacy" role="radio" aria-checked="false">
+            <span class="auth-role-emoji" aria-hidden="true">🏥</span>
+            <span class="auth-role-name">As Pharmacy</span>
+            <span class="auth-role-desc">Publish live stock &amp; manage inventory</span>
+          </button>
+        </div>
+
+        <div id="authErrorBox" class="auth-error-box" hidden role="alert"></div>
+
+        <!-- Dynamic Form Container -->
+        <form id="authForm" novalidate></form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- AUTHENTICATED APP SHELL                                   -->
+  <!-- ========================================================= -->
+  <div id="appShell" class="app-shell" hidden>
+    <header class="top-header">
+      <div class="header-container">
+        <a class="brand-section" href="#" id="brandHomeLink">
+          <div class="brand-icon" aria-hidden="true"><span>✚</span></div>
+          <div>
+            <div class="brand-title">
+              <span>MedFind</span>
+              <span class="brand-badge" id="userRoleBadge">User</span>
+            </div>
+            <div class="brand-subtitle">Real-time Medicine Availability &amp; Pharmacy Network</div>
+          </div>
+        </a>
+
+        <div class="header-actions">
+          <div class="location-picker">
+            <span aria-hidden="true">📍</span>
+            <label for="locationSelect" class="sr-only">Select location area</label>
+            <select id="locationSelect" aria-label="Select location area"></select>
+            <button type="button" class="gps-btn" id="gpsBtn" title="Detect your exact location with device GPS">Use GPS</button>
+          </div>
+
+          <div class="user-menu">
+            <span class="user-chip" id="headerUserName"></span>
+            <button type="button" class="btn-ghost-sm" id="headerChangePwBtn" title="Change password">Password</button>
+            <button type="button" class="btn-ghost-sm" id="logoutBtn">Sign Out</button>
+          </div>
+
+          <button type="button" class="btn-ghost-sm" id="themeToggleBtn" title="Toggle light/dark theme" aria-label="Toggle theme">🌙</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="main-nav" aria-label="Primary navigation">
+      <div class="nav-container">
+        <button type="button" class="nav-tab" data-tab="portal" id="navPortalTab" hidden>
+          <span aria-hidden="true">💼</span>
+          <span>My Pharmacy Portal</span>
+        </button>
+
+        <button type="button" class="nav-tab active" data-tab="search" id="navSearchTab">
+          <span aria-hidden="true">🔍</span>
+          <span>Find Medicine</span>
+        </button>
+
+        <button type="button" class="nav-tab" data-tab="pharmacies" id="navPharmaciesTab">
+          <span aria-hidden="true">🏥</span>
+          <span>Pharmacies Directory</span>
+          <span class="nav-badge" id="navPharmacyCount">0</span>
+        </button>
+      </div>
+    </nav>
+
+    <main class="main-content">
+
+      <!-- TAB: FIND MEDICINE -->
+      <section class="tab-panel" id="tab-search">
+        <div class="hero-search-box">
+          <div class="search-title-row">
+            <div>
+              <h1 class="search-title">Find Medicine Availability</h1>
+              <p class="search-subtitle" id="networkSummaryText">Search across the medicine catalogue and participating pharmacies.</p>
+            </div>
+            <div class="search-toggles">
+              <select id="rxFilterSelect" class="compact-select" aria-label="Filter by prescription type">
+                <option value="all">Rx &amp; OTC</option>
+                <option value="otc">OTC Only</option>
+                <option value="rx">Rx Only</option>
+              </select>
+              <select id="medSortSelect" class="compact-select" aria-label="Sort medicines">
+                <option value="name">Sort: A–Z</option>
+                <option value="availability">Sort: Most Available</option>
+                <option value="price_asc">Sort: Lowest Price</option>
+                <option value="updated">Sort: Recently Updated</option>
+              </select>
+              <label class="toggle-check">
+                <input type="checkbox" id="stockFilterToggle" />
+                <span>In-Stock Only</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="search-input-wrapper">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input
+              type="text"
+              id="mainSearchInput"
+              class="main-search-input"
+              placeholder="Search by brand name (e.g., Crocin, Augmentin) or active salt (e.g., Paracetamol, Atorvastatin)..."
+              autocomplete="off"
+            />
+            <button type="button" class="search-clear-btn" id="searchClearBtn" hidden title="Clear search" aria-label="Clear search">✕</button>
+          </div>
+
+          <div class="quick-chips-row" id="categoryChips"></div>
+
+          <div class="quick-suggestions">
+            <span class="suggest-label">Popular:</span>
+            <button type="button" class="suggest-btn" data-search="Paracetamol">Paracetamol</button>
+            <button type="button" class="suggest-btn" data-search="Crocin 500">Crocin 500</button>
+            <button type="button" class="suggest-btn" data-search="Augmentin 625">Augmentin 625</button>
+            <button type="button" class="suggest-btn" data-search="Pantop 40">Pantop 40</button>
+            <button type="button" class="suggest-btn" data-search="Metformin">Metformin</button>
+            <button type="button" class="suggest-btn" data-search="Atorvastatin">Atorvastatin</button>
+            <button type="button" class="suggest-btn" data-search="Inhaler">Inhaler</button>
+            <button type="button" class="suggest-btn" data-search="Cetzine 10">Cetzine 10</button>
+          </div>
+        </div>
+
+        <div id="searchResultsContainer">
+          <div class="loading-box">Loading medicine catalogue...</div>
+        </div>
+      </section>
+
+      <!-- TAB: PHARMACIES DIRECTORY -->
+      <section class="tab-panel" id="tab-pharmacies">
+        <div class="pharmacy-directory-header">
+          <div class="dir-header-row">
+            <div>
+              <h1 class="dir-title">Participating Pharmacies Directory</h1>
+              <p class="dir-subtitle">
+                Search pharmacies by name or neighborhood, inspect live stock, compare prices, check hours, read reviews, and get directions.
+              </p>
+            </div>
+            <button type="button" class="btn-outline-sm" id="toggleMapBtn">🗺️ Toggle Proximity Map</button>
+          </div>
+
+          <div class="pharmacy-search-inputs">
+            <input
+              type="text"
+              id="pharmacySearchInput"
+              class="pharmacy-search-input"
+              placeholder="Search pharmacies by name, neighborhood, street address, or pharmacist..."
+              autocomplete="off"
+            />
+            <select class="pharmacy-filter-select" id="pharmacyFilterSelect" aria-label="Filter pharmacies">
+              <option value="all">All Pharmacies</option>
+              <option value="24x7">Open 24/7 Only</option>
+              <option value="delivery">Home Delivery Available</option>
+            </select>
+          </div>
+
+          <div id="pharmacyMapWrapper" class="map-panel" hidden></div>
+        </div>
+
+        <div class="pharmacies-layout">
+          <aside class="pharmacies-sidebar" id="pharmaciesListContainer" aria-label="Pharmacies list"></aside>
+          <section class="pharmacy-inventory-pane" id="pharmacyInventoryPane" aria-label="Selected pharmacy inventory"></section>
+        </div>
+      </section>
+
+      <!-- TAB: MY PHARMACY PORTAL (visible for Pharmacy role) -->
+      <section class="tab-panel" id="tab-portal"></section>
+
+    </main>
+
+    <footer class="app-footer">
+      <div class="footer-inner">
+        <div><strong>MedFind</strong> <span class="footer-muted">— Medicine Availability Network</span></div>
+        <div class="footer-muted">Real-time pharmacy stock sharing powered by Netlify</div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Reusable Modal -->
+  <div class="modal-overlay" id="appModal" role="dialog" aria-modal="true" aria-labelledby="appModalTitle">
+    <div class="modal-window">
+      <div class="modal-header">
+        <h3 class="modal-title" id="appModalTitle">Modal</h3>
+        <button type="button" class="modal-close-btn" id="appModalCloseBtn" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body" id="appModalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/js/utils.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
